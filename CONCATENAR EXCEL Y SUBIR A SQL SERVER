@@ -1,0 +1,44 @@
+import pandas as pd
+import glob as gl
+import os
+
+ubica = gl.glob(r'D:\BBVA\Fuente\*xlsx')
+unir = pd.concat(
+        (pd.read_excel(y,header=6,dtype='str') for y in ubica), ignore_index= True
+        )
+unir.to_excel('D:\BBVA\Reportes\ProduccionBBVA3.xlsx', index= False)
+
+--------------------- SUBIR A SQL SERVER ---------------------------
+from sqlalchemy import create_engine
+import urllib
+
+# 1. Configura tus datos de conexión a SQL Server
+SERVER = 'LAPTOP-LH58ATV1'         # Puede ser localhost, una IP o el nombre de tu instancia
+DATABASE = 'BD_BBVA'  # El nombre de la BD en SQL Server
+TABLA_DESTINO = 'Harec_Reporte_General' # El nombre que tendrá la tabla en SQL Server
+
+
+# 2. Crea la cadena de conexión usando autenticación de Windows 
+# (Si usas usuario y contraseña de SQL, revisa la nota de abajo)
+params = urllib.parse.quote_plus(
+    f"DRIVER={{ODBC Driver 17 for SQL Server}};"
+    f"SERVER={SERVER};"
+    f"DATABASE={DATABASE};"
+    f"Trusted_Connection=yes;"
+    f"UID=sa;"
+    f"PWD=1234;"
+)
+
+# 3. Crea el motor de conexión de SQLAlchemy
+engine = create_engine(f"mssql+pyodbc:///?odbc_connect={params}")
+
+# 4. Sube el DataFrame a SQL Server
+unir.to_sql(
+    name=TABLA_DESTINO, 
+    con=engine, 
+    if_exists='append',  # 'append' agrega los datos, 'replace' borra la tabla y la crea de nuevo
+    index=False          # Igual que en Excel, evita que el índice de Pandas se suba como columna
+)
+
+print("¡Datos subidos exitosamente a SQL Server!")
+        
